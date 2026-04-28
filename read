@@ -1,0 +1,49 @@
+# IAMPPO-KKT: Collaborative Model Placement and Resource Allocation
+
+[![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-1.10+-EE4C2C.svg)](https://pytorch.org/)
+
+This repository contains the official PyTorch implementation of the **IAMPPO-KKT** framework for joint optimization of collaborative model placement and resource allocation in Digital Twin-enabled Cloud-Fog Automation (CFA) environments.
+
+## 📖 Overview
+
+Deploying large-scale Digital Twins (DTs) in Industrial IoT (IIoT) requires solving complex Mixed-Integer Non-Linear Programs (MINLPs) that balance discrete node placement and continuous capacity allocation.
+
+**IAMPPO-KKT** decouples this problem into a two-stage hybrid framework:
+1. **Invalid Action Masking PPO (IAMPPO):** An intelligent Deep Reinforcement Learning (DRL) agent that solves the discrete placement problem. It uses tensor broadcasting to mask invalid actions (capacity, type, and security violations), guaranteeing physical constraints are met and significantly accelerating convergence.
+2. **KKT Analytical Solver:** Given a placement decision, we derive a closed-form, water-filling optimal resource allocation solution using the Karush-Kuhn-Tucker (KKT) conditions.
+
+## 🗂️ Repository Structure
+
+* `one_shot_env.py`: The custom Gymnasium environment simulating the DT Cloud-Fog network. It models 5G small cells, MAN/WAN topology, strict security constraints, and includes the KKT Bisection Solver.
+* `Train.py`: The main training script. Contains the PPO algorithm (with and without the IAM mechanism for ablation studies), roll-out buffers, and high-quality IEEE-standard plotting functions.
+
+## ⚙️ Configuration & Parameters
+
+The framework is highly customizable. You can adjust the simulation and training parameters in the respective Python scripts to test different industrial scenarios.
+
+### Environment Parameters (`one_shot_env.py`)
+These parameters define the physical and network constraints of the Cloud-Fog environment:
+* `M` (int): Number of Industrial IoT devices / Digital Twins (e.g., 60, 100, 150).
+* `N` (int): Number of edge computing servers / nodes (e.g., 8, 20).
+* `s_th` (float): Backup link reliability threshold (default: `0.95`). If the primary link quality falls below this, the backup WAN link is activated.
+* `B_total` (float): Total wireless bandwidth for industrial 5G small cells (default: `100e6` Hz or 100 MHz).
+* `N_0_dBm` (float): Noise power spectral density reflecting industrial electromagnetic interference (default: `-104` dBm/Hz).
+* `tau_ms` (float): Unit wired propagation delay constant (default: `0.015` ms/(Mb·m)).
+* `fallback_penalty` (float): The penalty coefficient applied to the reward function when a task falls back to a sub-optimal node due to capacity limits (default: `0.05`).
+
+### Training Parameters (`Train.py`)
+These parameters govern the DRL agent's learning process:
+* `max_episodes` (int): Total number of training episodes (default: `20000`).
+* `batch_size` (int): Number of episodes collected before performing a PPO policy update (default: `32`).
+* `use_mask` (bool): Toggles the Invalid Action Masking mechanism (`True` for the proposed IAMPPO, `False` for the baseline PPO).
+* `lr_a` / `lr_c` (float): Learning rates for the Actor (`1e-4`) and Critic (`1e-3`) networks.
+* `K_epochs` (int): Number of PPO update epochs per batch (default: `10`).
+* `eps_clip` (float): PPO trust-region clip ratio (default: `0.2`).
+
+## 🚀 Getting Started
+
+### Prerequisites
+Ensure you have the following packages installed:
+```bash
+pip install torch numpy pandas matplotlib gymnasium openpyxl
